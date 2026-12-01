@@ -56,7 +56,13 @@ func TestBreakLongLines(t *testing.T) {
 	}
 
 	for _, test := range ctests {
-		collector := colevi.RunCollector{Data: &colevi.CollectorData{Output: test.output, MaxLineWidth: test.width}}
+		collector := colevi.NewRunCollector().
+			WithData(
+				&colevi.CollectorData{
+					Output:       test.output,
+					MaxLineWidth: test.width,
+				},
+			)
 
 		collector.GetData().BreakLongLines()
 

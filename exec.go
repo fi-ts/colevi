@@ -42,13 +42,13 @@ type RunCollector struct {
 	IgnoreWarnings bool           // IgnoreWarnings when  true, any  output on STDERR  during script or  code execution does NOT  cause collector failure
 	Progress       Progress       // Progress can be used to get feedback signals during execution, for example to print a progress bar
 	Pipe           Pipe           // Pipe is the actual executor, by default we use exec.Cmd, execute bash and pipe shell code into its stdin
-	Data           *CollectorData // Data stores execution results
+	data           *CollectorData // Data stores execution results
 }
 
 // NewRunCollector returns a new RunCollector
 func NewRunCollector() *RunCollector {
 	return &RunCollector{
-		Data: &CollectorData{},
+		data: &CollectorData{},
 		Pipe: &Bash{},
 	}
 }
@@ -92,7 +92,7 @@ func (c *RunCollector) WithPipe(p Pipe) *RunCollector {
 
 // WithData initializes the collector data
 func (c *RunCollector) WithData(d *CollectorData) *RunCollector {
-	c.Data = d
+	c.data = d
 
 	return c
 }
@@ -101,8 +101,8 @@ func (c *RunCollector) WithData(d *CollectorData) *RunCollector {
 func (c *RunCollector) LogValue() slog.Value {
 	return slog.GroupValue(
 		slog.String("code", c.Code),
-		slog.String("name", c.Data.Name),
-		slog.String("title", c.Data.Title),
+		slog.String("name", c.data.Name),
+		slog.String("title", c.data.Title),
 	)
 }
 
@@ -132,31 +132,31 @@ func (c *RunCollector) Execute(env []string) {
 	go func() {
 		out, err := c.Pipe.Output()
 
-		c.Data.Output = string(out)
-		c.Data.ErrorString = errbuf.String()
-		c.Data.Error = err
+		c.data.Output = string(out)
+		c.data.ErrorString = errbuf.String()
+		c.data.Error = err
 
 		if errors.Is(timeoutCtx.Err(), context.DeadlineExceeded) {
-			c.Data.ErrorString = "Timeout"
+			c.data.ErrorString = "Timeout"
 		}
 
-		if c.Data.ErrorString == "" {
-			switch c.Data.Error {
+		if c.data.ErrorString == "" {
+			switch c.data.Error {
 			case nil:
-				c.Data.Success = true
+				c.data.Success = true
 			default:
-				c.Data.ErrorString = c.Data.Error.Error()
+				c.data.ErrorString = c.data.Error.Error()
 			}
-		} else if c.IgnoreWarnings && c.Data.Error == nil {
-			c.Data.Success = true
+		} else if c.IgnoreWarnings && c.data.Error == nil {
+			c.data.Success = true
 		}
 
 		slog.Debug("executed c",
-			"c", c.Data.Name,
-			"output", c.Data.Output,
-			"errorstring", c.Data.ErrorString,
-			"failed", c.Data.Error,
-			"success", c.Data.Success)
+			"c", c.data.Name,
+			"output", c.data.Output,
+			"errorstring", c.data.ErrorString,
+			"failed", c.data.Error,
+			"success", c.data.Success)
 
 		if c.Progress != nil {
 			c.Progress.Complete()
@@ -180,5 +180,5 @@ func (c *RunCollector) Execute(env []string) {
 
 // GetData returns the collector data of the exec collector
 func (c *RunCollector) GetData() *CollectorData {
-	return c.Data
+	return c.data
 }

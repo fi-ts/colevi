@@ -32,32 +32,46 @@ import (
 // ImageCollector is a collector for images, implements Collector interface
 type ImageCollector struct {
 	mu   sync.Mutex
-	Data CollectorData
+	data *CollectorData
+}
+
+// NewImageCollector returns a new RunCollector
+func NewImageCollector() *RunCollector {
+	return &RunCollector{
+		data: &CollectorData{},
+	}
+}
+
+// WithData initializes the collector data
+func (c *ImageCollector) WithData(d *CollectorData) *ImageCollector {
+	c.data = d
+
+	return c
 }
 
 // LogValue pretty prints a collector meta data, used by slog
-func (collector *ImageCollector) LogValue() slog.Value {
+func (c *ImageCollector) LogValue() slog.Value {
 	return slog.GroupValue(
-		slog.String("image", collector.Data.Image),
-		slog.String("name", collector.Data.Name),
-		slog.String("title", collector.Data.Title),
+		slog.String("image", c.data.Image),
+		slog.String("name", c.data.Name),
+		slog.String("title", c.data.Title),
 	)
 }
 
 // Execute add given image to collector data
-func (collector *ImageCollector) Execute(env []string) {
-	slog.Debug("Executing Collector", "imagecollector", collector)
+func (c *ImageCollector) Execute(env []string) {
+	slog.Debug("Executing Collector", "imagecollector", c)
 
-	collector.mu.Lock()
-	defer collector.mu.Unlock()
+	c.mu.Lock()
+	defer c.mu.Unlock()
 
 	slog.Debug("checked image attachment",
-		"collector", collector.Data.Name,
-		"image", collector.Data.Image,
-		"success", collector.Data.Success)
+		"collector", c.data.Name,
+		"image", c.data.Image,
+		"success", c.data.Success)
 }
 
 // GetData returns the collector data of the exec collector
-func (collector *ImageCollector) GetData() *CollectorData {
-	return &collector.Data
+func (c *ImageCollector) GetData() *CollectorData {
+	return c.data
 }

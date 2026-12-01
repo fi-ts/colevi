@@ -33,44 +33,58 @@ import (
 // LogCollector is a collector for images, implements Collector interface
 type LogCollector struct {
 	mu   sync.Mutex
-	Log  string        // Logfile
-	Data CollectorData // collected data
+	log  string         // Logfile
+	data *CollectorData // collected data
+}
+
+// NewLogCollector returns a new RunCollector
+func NewLogCollector() *LogCollector {
+	return &LogCollector{
+		data: &CollectorData{},
+	}
+}
+
+// WithLog sets the log content
+func (c *LogCollector) WithLog(log string) *LogCollector {
+	c.log = log
+
+	return c
 }
 
 // LogValue pretty prints a collector meta data, used by slog
-func (collector *LogCollector) LogValue() slog.Value {
+func (c *LogCollector) LogValue() slog.Value {
 	return slog.GroupValue(
-		slog.String("log", collector.Log),
-		slog.String("name", collector.Data.Name),
-		slog.String("title", collector.Data.Title),
+		slog.String("log", c.log),
+		slog.String("name", c.data.Name),
+		slog.String("title", c.data.Title),
 	)
 }
 
 // Execute reads the logfile and adds its contents to collector data
-func (collector *LogCollector) Execute(env []string) {
-	slog.Debug("Executing Collector", "logcollector", collector)
+func (c *LogCollector) Execute(env []string) {
+	slog.Debug("Executing Collector", "logcollector", c)
 
-	collector.mu.Lock()
-	defer collector.mu.Unlock()
+	c.mu.Lock()
+	defer c.mu.Unlock()
 
-	output, err := os.ReadFile(collector.Log)
+	output, err := os.ReadFile(c.log)
 	if err != nil {
-		collector.Data.Error = err
-		collector.Data.ErrorString = err.Error()
+		c.data.Error = err
+		c.data.ErrorString = err.Error()
 	} else {
-		collector.Data.Output = string(output)
-		collector.Data.Success = true
+		c.data.Output = string(output)
+		c.data.Success = true
 	}
 
 	slog.Debug("checked image attachment",
-		"collector", collector.Data.Name,
-		"log", collector.Log,
-		"output", collector.Data.Output,
-		"error", collector.Data.ErrorString,
-		"success", collector.Data.Success)
+		"collector", c.data.Name,
+		"log", c.log,
+		"output", c.data.Output,
+		"error", c.data.ErrorString,
+		"success", c.data.Success)
 }
 
 // GetData returns the collector data of the exec collector
-func (collector *LogCollector) GetData() *CollectorData {
-	return &collector.Data
+func (c *LogCollector) GetData() *CollectorData {
+	return c.data
 }
