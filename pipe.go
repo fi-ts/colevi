@@ -1,10 +1,5 @@
 package colevi
 
-import (
-	"context"
-	"io"
-)
-
 /*
 Copyright © 2023-2026 Thomas von Dein <tom@f-i-ts.de>
 Copyright © 2024-2026 Finanz Informatik Technologie Service GmbH & Co KG
@@ -28,6 +23,11 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING  FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
+
+import (
+	"context"
+	"io"
+)
 
 // Pipe  interface  is   an  executor  for  shell   commands,  can  be
 // implemented using exec.Cmd or using other means.
