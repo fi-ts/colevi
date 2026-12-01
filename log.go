@@ -37,7 +37,7 @@ type LogCollector struct {
 	data *CollectorData // collected data
 }
 
-// NewLogCollector returns a new RunCollector
+// NewLogCollector returns a new LogCollector
 func NewLogCollector() *LogCollector {
 	return &LogCollector{
 		data: &CollectorData{},

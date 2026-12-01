@@ -35,9 +35,9 @@ type ImageCollector struct {
 	data *CollectorData
 }
 
-// NewImageCollector returns a new RunCollector
-func NewImageCollector() *RunCollector {
-	return &RunCollector{
+// NewImageCollector returns a new ImageCollector
+func NewImageCollector() *ImageCollector {
+	return &ImageCollector{
 		data: &CollectorData{},
 	}
 }
