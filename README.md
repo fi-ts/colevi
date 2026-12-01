@@ -1,3 +1,6 @@
+[![GoDoc](https://godoc.org/github.com/fi-ts/colevi?status.svg)](https://godoc.org/github.com/fi-ts/colevi)
+
+
 # colevi - go module to collect evidence for compliance reports
 
 This module can be used to collect evidence from systems in parallel.
