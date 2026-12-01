@@ -1,0 +1,173 @@
+// Package colevi collects evidence using collectors for compliance reports
+package colevi
+
+/*
+Copyright © 2023-2026 Thomas von Dein <tom@f-i-ts.de>
+Copyright © 2024-2026 Finanz Informatik Technologie Service GmbH & Co KG
+
+Permission is hereby granted, free  of charge, to any person obtaining
+a  copy  of this  software  and  associated documentation  files  (the
+"Software"), to  deal in  the Software without  restriction, including
+without limitation  the rights to  use, copy, modify,  merge, publish,
+distribute, sublicense,  and/or sell  copies of  the Software,  and to
+permit persons to whom the Software  is furnished to do so, subject to
+the following conditions:
+
+The  above  copyright  notice  and this  permission  notice  shall  be
+included in all copies or substantial portions of the Software.
+
+THE  SOFTWARE IS  PROVIDED  "AS  IS", WITHOUT  WARRANTY  OF ANY  KIND,
+EXPRESS OR  IMPLIED, INCLUDING  BUT NOT LIMITED  TO THE  WARRANTIES OF
+MERCHANTABILITY,    FITNESS    FOR    A   PARTICULAR    PURPOSE    AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING  FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+*/
+
+import (
+	"fmt"
+	"os"
+	"sort"
+	"sync"
+)
+
+type RunCounter struct {
+	count, fail int
+}
+
+func (counter *RunCounter) incr() int {
+	counter.count++
+
+	return counter.count
+}
+
+// Runner collects evidence from collectors
+type Runner struct {
+	Collectors []Collector // Collectors various collectors (exec,image,log)
+	Env        []string    // Env unix environment, go style
+	Progress   Progress    // Progress can be used to get feedback signals during execution, for example to print a progress bar
+	workers    int         // the number of workers to use in parallel
+	success    bool        // final result over all collectors
+	counter    *RunCounter // internal counter
+}
+
+// NewRunner returns a new Runner with a default environment and no collectors
+func NewRunner() *Runner {
+	return &Runner{
+		success: true,
+		counter: &RunCounter{},
+		Env: []string{
+			"PATH=" + os.Getenv("PATH"),
+			"HOME=" + os.Getenv("HOME"),
+		},
+		workers: 1,
+	}
+}
+
+// WithEnv configures the environment to be supplied to all collectors
+func (r *Runner) WithEnv(env []string) *Runner {
+	r.Env = env
+
+	return r
+}
+
+// WithCollectors  configures collectors.  This method  can be  called
+// multiple times, supplied collectors will be appended internally.
+func (r *Runner) WithCollectors(collectors []Collector) *Runner {
+	for _, c := range collectors {
+		c.GetData().Number = r.counter.incr()
+		r.Collectors = append(r.Collectors, c)
+	}
+
+	return r
+}
+
+// WithWorkers configures the size of the worker pool.
+func (r *Runner) WithWorkers(workers int) *Runner {
+	r.workers = workers
+
+	return r
+}
+
+// Execute runs all configured collectors
+func (r *Runner) Execute() {
+	var namemax int
+	var titlemax int
+
+	// first pass, determine max title width
+	for _, collector := range r.Collectors {
+		if len(collector.GetData().Name) > namemax {
+			namemax = len(collector.GetData().Name)
+		}
+		if len(collector.GetData().Title) > titlemax {
+			titlemax = len(collector.GetData().Title)
+		}
+	}
+
+	pool := make(chan bool, r.workers)
+	acquire := true
+
+	var wg sync.WaitGroup
+
+	r.Progress.Init(&wg)
+
+	// sort collectors by name, slice index will be used as bar priority to force the order
+	sort.Slice(r.Collectors, func(i, j int) bool {
+		return r.Collectors[i].GetData().Number < r.Collectors[j].GetData().Number
+	})
+
+	// Run  every collector  in a  go-routine using  a worker  pool of
+	// r.workers. If there are  more collectors than available workers
+	// in the pool, they'll wait until a slot is available.
+	for idx, collector := range r.Collectors {
+		wg.Add(1)
+
+		wg.Go(func() {
+			pool <- acquire
+			defer func() { <-pool }()
+
+			r.Progress.Add(idx, collector)
+
+			collector.Execute(r.Env)
+		})
+	}
+
+	wg.Wait()
+	r.Progress.Wait()
+
+	// generate overall result
+	for _, collector := range r.Collectors {
+		if !collector.GetData().Success {
+			r.success = false
+			r.counter.fail++
+		}
+	}
+}
+
+// ResultDE translates bool to german
+func (r *Runner) ResultDE() string {
+	if r.success {
+		return "Ok"
+	}
+
+	return "Fehlgeschlagen"
+}
+
+// Result translates bool to english
+func (r *Runner) Result() string {
+	if r.success {
+		return "Ok"
+	}
+
+	return "Failed"
+}
+
+// ResultPercent returns the percentage of execution fulfilment
+func (r *Runner) ResultPercent() string {
+	return fmt.Sprintf(
+		"%0.2f%% (%d/%d ok)",
+		(float32(r.counter.count-r.counter.fail)/float32(r.counter.count))*100,
+		r.counter.count-r.counter.fail,
+		r.counter.count)
+}
