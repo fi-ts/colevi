@@ -31,8 +31,10 @@ import (
 
 // ImageCollector is a collector for images, implements Collector interface
 type ImageCollector struct {
-	mu   sync.Mutex
-	data *CollectorData
+	mu           sync.Mutex
+	data         *CollectorData
+	progress     ProgressItem
+	haveProgress bool
 }
 
 // NewImageCollector returns a new ImageCollector
@@ -54,6 +56,13 @@ func (c *ImageCollector) WithResultStrings(pass, fail string) *ImageCollector {
 	data := c.GetData()
 	data.pass = pass
 	data.fail = fail
+
+	return c
+}
+
+func (c *ImageCollector) WithProgressItem(item ProgressItem) *ImageCollector {
+	c.progress = item
+	c.haveProgress = true
 
 	return c
 }

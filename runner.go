@@ -44,13 +44,14 @@ func (counter *RunCounter) incr() int {
 
 // Runner collects evidence from collectors
 type Runner struct {
-	Collectors []Collector // Collectors various collectors (exec,image,log)
-	Env        []string    // Env unix environment, go style
-	Progress   Progress    // Progress can be used to get feedback signals during execution, for example to print a progress bar
-	workers    int         // the number of workers to use in parallel
-	success    bool        // final result over all collectors
-	counter    *RunCounter // internal counter
-	pass, fail string      // for template output
+	Collectors   []Collector // Collectors various collectors (exec,image,log)
+	Env          []string    // Env unix environment, go style
+	Progress     Progress    // Progress can be used to get feedback signals during execution, for example to print a progress bar
+	workers      int         // the number of workers to use in parallel
+	success      bool        // final result over all collectors
+	counter      *RunCounter // internal counter
+	pass, fail   string      // for template output
+	haveProgress bool
 }
 
 // NewRunner returns a new Runner with a default environment and no collectors
@@ -99,6 +100,14 @@ func (r *Runner) WithResultStrings(pass, fail string) *Runner {
 	return r
 }
 
+// WithProgress sets the progress trigger
+func (r *Runner) WithProgress(p Progress) *Runner {
+	r.Progress = p
+	r.haveProgress = true
+
+	return r
+}
+
 // Execute runs all configured collectors
 func (r *Runner) Execute() {
 	var namemax int
@@ -130,13 +139,15 @@ func (r *Runner) Execute() {
 	// r.workers. If there are  more collectors than available workers
 	// in the pool, they'll wait until a slot is available.
 	for idx, collector := range r.Collectors {
+		if r.haveProgress {
+			collector.WithProgressItem(r.Progress.Add(idx, collector))
+		}
+
 		wg.Add(1)
 
 		wg.Go(func() {
 			pool <- acquire
 			defer func() { <-pool }()
-
-			r.Progress.Add(idx, collector)
 
 			collector.Execute(r.Env)
 		})

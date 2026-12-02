@@ -36,6 +36,9 @@ type Collector interface {
 	// the execution process.
 	Execute(env []string)
 
-	// func Data must return a pointer to a CollectorData struct.
+	// GetData returns a pointer to a CollectorData struct.
 	GetData() *CollectorData
+
+	// WithProgressItem sets a ProgressItem, if needed
+	WithProgressItem(item ProgressItem)
 }

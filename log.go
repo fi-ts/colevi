@@ -32,9 +32,11 @@ import (
 
 // LogCollector is a collector for images, implements Collector interface
 type LogCollector struct {
-	mu   sync.Mutex
-	log  string         // Logfile
-	data *CollectorData // collected data
+	mu           sync.Mutex
+	log          string         // Logfile
+	data         *CollectorData // collected data
+	progress     ProgressItem
+	haveProgress bool
 }
 
 // NewLogCollector returns a new LogCollector
@@ -56,6 +58,13 @@ func (c *LogCollector) WithResultStrings(pass, fail string) *LogCollector {
 	data := c.GetData()
 	data.pass = pass
 	data.fail = fail
+
+	return c
+}
+
+func (c *LogCollector) WithProgressItem(item ProgressItem) *LogCollector {
+	c.progress = item
+	c.haveProgress = true
 
 	return c
 }

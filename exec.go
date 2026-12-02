@@ -40,9 +40,10 @@ type RunCollector struct {
 	Code           string         // Code contains raw shell code
 	Timeout        int            // Timeout execution timeout in seconds
 	IgnoreWarnings bool           // IgnoreWarnings when  true, any  output on STDERR  during script or  code execution does NOT  cause collector failure
-	Progress       Progress       // Progress can be used to get feedback signals during execution, for example to print a progress bar
 	Pipe           Pipe           // Pipe is the actual executor, by default we use exec.Cmd, execute bash and pipe shell code into its stdin
 	data           *CollectorData // Data stores execution results
+	progress       ProgressItem
+	haveProgress   bool
 }
 
 // NewRunCollector returns a new RunCollector
@@ -76,13 +77,6 @@ func (c *RunCollector) WithIgnoreWarnings(ignore bool) *RunCollector {
 	return c
 }
 
-// WithProgress sets the progress trigger
-func (c *RunCollector) WithProgress(p Progress) *RunCollector {
-	c.Progress = p
-
-	return c
-}
-
 // WithPipe sets the pipe to use for execution
 func (c *RunCollector) WithPipe(p Pipe) *RunCollector {
 	c.Pipe = p
@@ -102,6 +96,14 @@ func (c *RunCollector) WithResultStrings(pass, fail string) *RunCollector {
 	data := c.GetData()
 	data.pass = pass
 	data.fail = fail
+
+	return c
+}
+
+// WithProgressItem adds a progress item
+func (c *RunCollector) WithProgressItem(item ProgressItem) *RunCollector {
+	c.progress = item
+	c.haveProgress = true
 
 	return c
 }
@@ -167,8 +169,8 @@ func (c *RunCollector) Execute(env []string) {
 			"failed", c.data.Error,
 			"success", c.data.Success)
 
-		if c.Progress != nil {
-			c.Progress.Complete()
+		if c.haveProgress {
+			c.progress.Complete()
 		}
 
 		done <- true
@@ -177,8 +179,8 @@ func (c *RunCollector) Execute(env []string) {
 	for {
 		select {
 		case <-ticker.C:
-			if c.Progress != nil {
-				c.Progress.Increment(time.Since(start))
+			if c.haveProgress {
+				c.progress.Increment(time.Since(start))
 			}
 		case <-done:
 			return

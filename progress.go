@@ -29,25 +29,28 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING  FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 
-// Progress interface is  being called by collectors. It  allows to get
+// Progress interface is  being called by Runner. It  allows to get
 // feedback about execution progress.
 type Progress interface {
-	// Complete is being called when execution is finished
-	Complete()
-
-	// Increment is  being called  during execution  every 20ms.  The
-	// parameter is the duration the execution took so far.
-	Increment(duration time.Duration)
-
 	// Init is  being called  before actual  execution of  collectors
 	// start. Use it to initialize it.
 	Init(wg *sync.WaitGroup)
 
 	// Add  is  being  called  during  execution  for  each  executed
 	// collector. Use it to add a spinner to a bar or the like.
-	Add(index int, collector Collector)
+	Add(index int, collector Collector) ProgressItem
 
 	// Wait  is being called after  all go routines have  been started
 	// and can be used to wait for your own go routines etc.
 	Wait()
+}
+
+// ProgressItem interface is being called by Collector
+type ProgressItem interface {
+	// Complete is being called when execution is finished
+	Complete()
+
+	// Increment is  being called  during execution  every 20ms.  The
+	// parameter is the duration the execution took so far.
+	Increment(duration time.Duration)
 }
