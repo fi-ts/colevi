@@ -55,16 +55,21 @@ func (c *LogCollector) WithLog(log string) *LogCollector {
 
 // WithResultStrings sets the strings to return as result caption
 func (c *LogCollector) WithResultStrings(pass, fail string) *LogCollector {
-	data := c.GetData()
+	data := c.Data()
 	data.pass = pass
 	data.fail = fail
 
 	return c
 }
 
-func (c *LogCollector) WithProgressItem(item ProgressItem) *LogCollector {
+func (c *LogCollector) WithProgressItem(item ProgressItem) {
 	c.progress = item
 	c.haveProgress = true
+}
+
+// WithData initializes the collector data
+func (c *LogCollector) WithData(d *CollectorData) *LogCollector {
+	c.data = d
 
 	return c
 }
@@ -102,7 +107,7 @@ func (c *LogCollector) Execute(env []string) {
 		"success", c.data.Success)
 }
 
-// GetData returns the collector data of the exec collector
-func (c *LogCollector) GetData() *CollectorData {
+// Data returns the collector data of the exec collector
+func (c *LogCollector) Data() *CollectorData {
 	return c.data
 }

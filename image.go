@@ -53,18 +53,16 @@ func (c *ImageCollector) WithData(d *CollectorData) *ImageCollector {
 
 // WithResultStrings sets the strings to return as result caption
 func (c *ImageCollector) WithResultStrings(pass, fail string) *ImageCollector {
-	data := c.GetData()
+	data := c.Data()
 	data.pass = pass
 	data.fail = fail
 
 	return c
 }
 
-func (c *ImageCollector) WithProgressItem(item ProgressItem) *ImageCollector {
+func (c *ImageCollector) WithProgressItem(item ProgressItem) {
 	c.progress = item
 	c.haveProgress = true
-
-	return c
 }
 
 // LogValue pretty prints a collector meta data, used by slog
@@ -89,7 +87,7 @@ func (c *ImageCollector) Execute(env []string) {
 		"success", c.data.Success)
 }
 
-// GetData returns the collector data of the exec collector
-func (c *ImageCollector) GetData() *CollectorData {
+// Data returns the collector data of the exec collector
+func (c *ImageCollector) Data() *CollectorData {
 	return c.data
 }

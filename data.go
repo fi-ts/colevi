@@ -26,8 +26,6 @@ package colevi
 
 import (
 	"strings"
-
-	"github.com/fatih/color"
 )
 
 const (
@@ -82,20 +80,6 @@ func (data *CollectorData) Result() string {
 	}
 
 	return data.fail
-}
-
-// ColorizeResult colorizes result bool
-func (data *CollectorData) ColorizeResult() string {
-	red := color.New(color.FgWhite).Add(color.BgRed)
-	green := color.New(color.FgBlack).Add(color.BgGreen)
-
-	res := data.Result()
-
-	if data.Success {
-		return green.Sprint("   " + res + "   ")
-	}
-
-	return red.Sprint(" " + res + " ")
 }
 
 // ErrorFirstLine returns the first line of a collected error, the empty string otherwise

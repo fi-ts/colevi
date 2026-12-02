@@ -93,7 +93,7 @@ func (c *RunCollector) WithData(d *CollectorData) *RunCollector {
 
 // WithResultStrings sets the strings to return as result caption
 func (c *RunCollector) WithResultStrings(pass, fail string) *RunCollector {
-	data := c.GetData()
+	data := c.Data()
 	data.pass = pass
 	data.fail = fail
 
@@ -101,11 +101,9 @@ func (c *RunCollector) WithResultStrings(pass, fail string) *RunCollector {
 }
 
 // WithProgressItem adds a progress item
-func (c *RunCollector) WithProgressItem(item ProgressItem) *RunCollector {
+func (c *RunCollector) WithProgressItem(item ProgressItem) {
 	c.progress = item
 	c.haveProgress = true
-
-	return c
 }
 
 // LogValue pretty prints a collector meta data, used by slog
@@ -162,12 +160,14 @@ func (c *RunCollector) Execute(env []string) {
 			c.data.Success = true
 		}
 
-		slog.Debug("executed c",
-			"c", c.data.Name,
+		slog.Debug("executed collector",
+			"collector", c.data.Name,
 			"output", c.data.Output,
 			"errorstring", c.data.ErrorString,
 			"failed", c.data.Error,
-			"success", c.data.Success)
+			"success", c.data.Success,
+			"result", c.data.Result(),
+		)
 
 		if c.haveProgress {
 			c.progress.Complete()
@@ -189,7 +189,7 @@ func (c *RunCollector) Execute(env []string) {
 
 }
 
-// GetData returns the collector data of the exec collector
-func (c *RunCollector) GetData() *CollectorData {
+// Data returns the collector data of the exec collector
+func (c *RunCollector) Data() *CollectorData {
 	return c.data
 }

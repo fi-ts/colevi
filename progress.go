@@ -43,6 +43,9 @@ type Progress interface {
 	// Wait  is being called after  all go routines have  been started
 	// and can be used to wait for your own go routines etc.
 	Wait()
+
+	// MaxWidth sets the max width of name+title of all collectors
+	MaxWidth(maxname, maxtitle int)
 }
 
 // ProgressItem interface is being called by Collector

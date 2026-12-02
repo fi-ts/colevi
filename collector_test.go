@@ -64,11 +64,11 @@ func TestBreakLongLines(t *testing.T) {
 				},
 			)
 
-		collector.GetData().BreakLongLines()
+		collector.Data().BreakLongLines()
 
-		if test.expect != collector.GetData().Output {
+		if test.expect != collector.Data().Output {
 			t.Errorf("%s did not break into expected result\n--Expect:\n%s>\n-----Got:\n%s>\n",
-				test.name, test.expect, collector.GetData().Output)
+				test.name, test.expect, collector.Data().Output)
 
 		}
 	}

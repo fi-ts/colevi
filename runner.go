@@ -78,7 +78,7 @@ func (r *Runner) WithEnv(env []string) *Runner {
 // multiple times, supplied collectors will be appended internally.
 func (r *Runner) WithCollectors(collectors []Collector) *Runner {
 	for _, c := range collectors {
-		c.GetData().Number = r.counter.incr()
+		c.Data().Number = r.counter.incr()
 		r.Collectors = append(r.Collectors, c)
 	}
 
@@ -115,11 +115,11 @@ func (r *Runner) Execute() {
 
 	// first pass, determine max title width
 	for _, collector := range r.Collectors {
-		if len(collector.GetData().Name) > namemax {
-			namemax = len(collector.GetData().Name)
+		if len(collector.Data().Name) > namemax {
+			namemax = len(collector.Data().Name)
 		}
-		if len(collector.GetData().Title) > titlemax {
-			titlemax = len(collector.GetData().Title)
+		if len(collector.Data().Title) > titlemax {
+			titlemax = len(collector.Data().Title)
 		}
 	}
 
@@ -129,10 +129,11 @@ func (r *Runner) Execute() {
 	var wg sync.WaitGroup
 
 	r.Progress.Init(&wg)
+	r.Progress.MaxWidth(namemax, titlemax)
 
 	// sort collectors by name, slice index will be used as bar priority to force the order
 	sort.Slice(r.Collectors, func(i, j int) bool {
-		return r.Collectors[i].GetData().Number < r.Collectors[j].GetData().Number
+		return r.Collectors[i].Data().Number < r.Collectors[j].Data().Number
 	})
 
 	// Run  every collector  in a  go-routine using  a worker  pool of
@@ -142,8 +143,6 @@ func (r *Runner) Execute() {
 		if r.haveProgress {
 			collector.WithProgressItem(r.Progress.Add(idx, collector))
 		}
-
-		wg.Add(1)
 
 		wg.Go(func() {
 			pool <- acquire
@@ -158,7 +157,7 @@ func (r *Runner) Execute() {
 
 	// generate overall result
 	for _, collector := range r.Collectors {
-		if !collector.GetData().Success {
+		if !collector.Data().Success {
 			r.success = false
 			r.counter.fail++
 		}

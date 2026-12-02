@@ -36,8 +36,8 @@ type Collector interface {
 	// the execution process.
 	Execute(env []string)
 
-	// GetData returns a pointer to a CollectorData struct.
-	GetData() *CollectorData
+	// Data returns a pointer to a CollectorData struct.
+	Data() *CollectorData
 
 	// WithProgressItem sets a ProgressItem, if needed
 	WithProgressItem(item ProgressItem)
