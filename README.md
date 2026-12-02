@@ -11,7 +11,7 @@ This module can be used to collect evidence from systems in parallel.
 
 # License
 
-This work is licensed under the terms of the MIT licens.
+This work is licensed under the terms of the MIT license.
 
 # Author and Copyleft
 
