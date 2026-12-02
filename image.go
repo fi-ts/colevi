@@ -25,28 +25,28 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 
 import (
+	"fmt"
 	"log/slog"
 	"sync"
 )
 
 // ImageCollector is a collector for images, implements Collector interface
 type ImageCollector struct {
+	*CollectorData
 	mu           sync.Mutex
-	data         *CollectorData
 	progress     ProgressItem
 	haveProgress bool
+	image        string // image path
 }
 
 // NewImageCollector returns a new ImageCollector
 func NewImageCollector() *ImageCollector {
-	return &ImageCollector{
-		data: NewCollectorData(),
-	}
+	return &ImageCollector{CollectorData: &CollectorData{pass: "pass", fail: "fail"}}
 }
 
 // WithData initializes the collector data
 func (c *ImageCollector) WithData(d *CollectorData) *ImageCollector {
-	c.data = d
+	c.CollectorData = d
 
 	return c
 }
@@ -65,12 +65,19 @@ func (c *ImageCollector) WithProgressItem(item ProgressItem) {
 	c.haveProgress = true
 }
 
+// WithImage sets the image
+func (c *ImageCollector) WithImage(image string) *ImageCollector {
+	c.image = image
+
+	return c
+}
+
 // LogValue pretty prints a collector meta data, used by slog
 func (c *ImageCollector) LogValue() slog.Value {
 	return slog.GroupValue(
-		slog.String("image", c.data.Image),
-		slog.String("name", c.data.Name),
-		slog.String("title", c.data.Title),
+		slog.String("image", c.image),
+		slog.String("name", c.Name),
+		slog.String("title", c.Title),
 	)
 }
 
@@ -81,13 +88,26 @@ func (c *ImageCollector) Execute(env []string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
+	if !fileExists(c.image) {
+		c.Data().ErrorString = fmt.Sprintf("no such file or directory: %s", c.image)
+		c.Data().Success = false
+	} else {
+		c.Data().Success = true
+		c.Data().Output = c.image
+		c.Data().Image = true
+	}
+
+	if c.haveProgress {
+		c.progress.Complete()
+	}
+
 	slog.Debug("checked image attachment",
-		"collector", c.data.Name,
-		"image", c.data.Image,
-		"success", c.data.Success)
+		"collector", c.Name,
+		"image", c.Image,
+		"success", c.Success)
 }
 
 // Data returns the collector data of the exec collector
 func (c *ImageCollector) Data() *CollectorData {
-	return c.data
+	return c.CollectorData
 }

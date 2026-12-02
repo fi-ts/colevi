@@ -78,7 +78,7 @@ func (r *Runner) WithEnv(env []string) *Runner {
 // multiple times, supplied collectors will be appended internally.
 func (r *Runner) WithCollectors(collectors []Collector) *Runner {
 	for _, c := range collectors {
-		c.Data().Number = r.counter.incr()
+		c.Data().number = r.counter.incr()
 		r.Collectors = append(r.Collectors, c)
 	}
 
@@ -115,11 +115,11 @@ func (r *Runner) Execute() {
 
 	// first pass, determine max title width
 	for _, collector := range r.Collectors {
-		if len(collector.Data().Name) > namemax {
-			namemax = len(collector.Data().Name)
+		if len(collector.Data().name) > namemax {
+			namemax = len(collector.Data().name)
 		}
-		if len(collector.Data().Title) > titlemax {
-			titlemax = len(collector.Data().Title)
+		if len(collector.Data().title) > titlemax {
+			titlemax = len(collector.Data().title)
 		}
 	}
 
@@ -133,7 +133,7 @@ func (r *Runner) Execute() {
 
 	// sort collectors by name, slice index will be used as bar priority to force the order
 	sort.Slice(r.Collectors, func(i, j int) bool {
-		return r.Collectors[i].Data().Number < r.Collectors[j].Data().Number
+		return r.Collectors[i].Data().number < r.Collectors[j].Data().number
 	})
 
 	// Run  every collector  in a  go-routine using  a worker  pool of
@@ -157,7 +157,7 @@ func (r *Runner) Execute() {
 
 	// generate overall result
 	for _, collector := range r.Collectors {
-		if !collector.Data().Success {
+		if !collector.Data().success {
 			r.success = false
 			r.counter.fail++
 		}

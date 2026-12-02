@@ -32,21 +32,19 @@ import (
 
 // LogCollector is a collector for images, implements Collector interface
 type LogCollector struct {
+	*CollectorData
 	mu           sync.Mutex
-	log          string         // Logfile
-	data         *CollectorData // collected data
+	log          string // Logfile
 	progress     ProgressItem
 	haveProgress bool
 }
 
 // NewLogCollector returns a new LogCollector
 func NewLogCollector() *LogCollector {
-	return &LogCollector{
-		data: NewCollectorData(),
-	}
+	return &LogCollector{CollectorData: &CollectorData{pass: "pass", fail: "fail"}}
 }
 
-// WithLog sets the log content
+// WithLog sets the log
 func (c *LogCollector) WithLog(log string) *LogCollector {
 	c.log = log
 
@@ -69,7 +67,7 @@ func (c *LogCollector) WithProgressItem(item ProgressItem) {
 
 // WithData initializes the collector data
 func (c *LogCollector) WithData(d *CollectorData) *LogCollector {
-	c.data = d
+	c.CollectorData = d
 
 	return c
 }
@@ -78,8 +76,8 @@ func (c *LogCollector) WithData(d *CollectorData) *LogCollector {
 func (c *LogCollector) LogValue() slog.Value {
 	return slog.GroupValue(
 		slog.String("log", c.log),
-		slog.String("name", c.data.Name),
-		slog.String("title", c.data.Title),
+		slog.String("name", c.Name),
+		slog.String("title", c.Title),
 	)
 }
 
@@ -92,22 +90,26 @@ func (c *LogCollector) Execute(env []string) {
 
 	output, err := os.ReadFile(c.log)
 	if err != nil {
-		c.data.Error = err
-		c.data.ErrorString = err.Error()
+		c.Error = err
+		c.ErrorString = err.Error()
 	} else {
-		c.data.Output = string(output)
-		c.data.Success = true
+		c.Output = string(output)
+		c.Success = true
+	}
+
+	if c.haveProgress {
+		c.progress.Complete()
 	}
 
 	slog.Debug("checked image attachment",
-		"collector", c.data.Name,
+		"collector", c.Name,
 		"log", c.log,
-		"output", c.data.Output,
-		"error", c.data.ErrorString,
-		"success", c.data.Success)
+		"output", c.Output,
+		"error", c.ErrorString,
+		"success", c.Success)
 }
 
 // Data returns the collector data of the exec collector
 func (c *LogCollector) Data() *CollectorData {
-	return c.data
+	return c.CollectorData
 }

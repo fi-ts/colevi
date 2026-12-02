@@ -41,7 +41,7 @@ type CollectorData struct {
 	Title        string
 	Name         string
 	Number       int
-	Image        string
+	Image        bool // set to true if output is an image path
 	MaxLineWidth int
 	pass, fail   string
 }
@@ -80,6 +80,35 @@ func (data *CollectorData) Result() string {
 	}
 
 	return data.fail
+}
+
+// Accessors
+func (data *CollectorData) GetNumber() int {
+	return data.Number
+}
+func (data *CollectorData) GetName() string {
+	return data.Name
+}
+func (data *CollectorData) GetTitle() string {
+	return data.Title
+}
+func (data *CollectorData) GetOutput() string {
+	return data.Output
+}
+func (data *CollectorData) GetSuccess() bool {
+	return data.Success
+}
+func (data *CollectorData) GetError() error {
+	return data.Error
+}
+func (data *CollectorData) GetErrorString() string {
+	return data.ErrorString
+}
+func (data *CollectorData) GetResult() string {
+	return data.Result()
+}
+func (data *CollectorData) IsImage() bool {
+	return data.Image
 }
 
 // ErrorFirstLine returns the first line of a collected error, the empty string otherwise

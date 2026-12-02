@@ -36,12 +36,12 @@ import (
 // RunCollector  is a  collector which  executes scripts  or commands,
 // implements Collector interface
 type RunCollector struct {
+	*CollectorData
 	mu             sync.Mutex
-	Code           string         // Code contains raw shell code
-	Timeout        int            // Timeout execution timeout in seconds
-	IgnoreWarnings bool           // IgnoreWarnings when  true, any  output on STDERR  during script or  code execution does NOT  cause collector failure
-	Pipe           Pipe           // Pipe is the actual executor, by default we use exec.Cmd, execute bash and pipe shell code into its stdin
-	data           *CollectorData // Data stores execution results
+	Code           string // Code contains raw shell code
+	Timeout        int    // Timeout execution timeout in seconds
+	IgnoreWarnings bool   // IgnoreWarnings when  true, any  output on STDERR  during script or  code execution does NOT  cause collector failure
+	Pipe           Pipe   // Pipe is the actual executor, by default we use exec.Cmd, execute bash and pipe shell code into its stdin
 	progress       ProgressItem
 	haveProgress   bool
 }
@@ -49,8 +49,8 @@ type RunCollector struct {
 // NewRunCollector returns a new RunCollector
 func NewRunCollector() *RunCollector {
 	return &RunCollector{
-		data: NewCollectorData(),
-		Pipe: &Bash{},
+		CollectorData: &CollectorData{pass: "pass", fail: "fail"},
+		Pipe:          &Bash{},
 	}
 }
 
@@ -86,7 +86,7 @@ func (c *RunCollector) WithPipe(p Pipe) *RunCollector {
 
 // WithData initializes the collector data
 func (c *RunCollector) WithData(d *CollectorData) *RunCollector {
-	c.data = d
+	c.CollectorData = d
 
 	return c
 }
@@ -110,8 +110,8 @@ func (c *RunCollector) WithProgressItem(item ProgressItem) {
 func (c *RunCollector) LogValue() slog.Value {
 	return slog.GroupValue(
 		slog.String("code", c.Code),
-		slog.String("name", c.data.Name),
-		slog.String("title", c.data.Title),
+		slog.String("name", c.Name),
+		slog.String("title", c.Title),
 	)
 }
 
@@ -141,32 +141,32 @@ func (c *RunCollector) Execute(env []string) {
 	go func() {
 		out, err := c.Pipe.Output()
 
-		c.data.Output = string(out)
-		c.data.ErrorString = errbuf.String()
-		c.data.Error = err
+		c.Output = string(out)
+		c.ErrorString = errbuf.String()
+		c.Error = err
 
 		if errors.Is(timeoutCtx.Err(), context.DeadlineExceeded) {
-			c.data.ErrorString = "Timeout"
+			c.ErrorString = "Timeout"
 		}
 
-		if c.data.ErrorString == "" {
-			switch c.data.Error {
+		if c.ErrorString == "" {
+			switch c.Error {
 			case nil:
-				c.data.Success = true
+				c.Success = true
 			default:
-				c.data.ErrorString = c.data.Error.Error()
+				c.ErrorString = c.Error.Error()
 			}
-		} else if c.IgnoreWarnings && c.data.Error == nil {
-			c.data.Success = true
+		} else if c.IgnoreWarnings && c.Error == nil {
+			c.Success = true
 		}
 
 		slog.Debug("executed collector",
-			"collector", c.data.Name,
-			"output", c.data.Output,
-			"errorstring", c.data.ErrorString,
-			"failed", c.data.Error,
-			"success", c.data.Success,
-			"result", c.data.Result(),
+			"collector", c.Name,
+			"output", c.Output,
+			"errorstring", c.ErrorString,
+			"failed", c.Error,
+			"success", c.Success,
+			"result", c.Result(),
 		)
 
 		if c.haveProgress {
@@ -191,5 +191,5 @@ func (c *RunCollector) Execute(env []string) {
 
 // Data returns the collector data of the exec collector
 func (c *RunCollector) Data() *CollectorData {
-	return c.data
+	return c.CollectorData
 }

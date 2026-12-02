@@ -25,7 +25,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 
 // Collector is  a generic  collector interface, implemented  by exec,
-// image and log collectors
+// image and log collectors. Implementors must embed &CollectorData.
 type Collector interface {
 	// Execute  runs a collector. The collector  is expected to
 	// store execution state internally.
@@ -41,4 +41,18 @@ type Collector interface {
 
 	// WithProgressItem sets a ProgressItem, if needed
 	WithProgressItem(item ProgressItem)
+
+	// BreakLongLines wraps long lines to MaxLineWidth
+	BreakLongLines()
+
+	// Accessors
+	GetNumber() int
+	GetName() string
+	GetTitle() string
+	GetOutput() string
+	GetSuccess() bool
+	GetError() error
+	GetErrorString() string
+	ErrorFirstLine() string
+	GetResult() string
 }
