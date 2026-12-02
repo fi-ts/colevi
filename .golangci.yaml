@@ -26,7 +26,6 @@ linters:
     - gochecknoglobals
     - gochecknoinits
     - gochecksumtype
-    - goconst
     - gocritic
     - godox
     - goheader
@@ -39,7 +38,7 @@ linters:
     - iface
     - importas
     - inamedparam
-    - interfacebloat
+    #- interfacebloat
     - intrange
     - ireturn
     - loggercheck
