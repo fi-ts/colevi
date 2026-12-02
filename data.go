@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	MAX_LINE_WIDTH int = 145
+	MaxLineWidth int = 145
 )
 
 // CollectorData stores the actual data colleced by a collector
@@ -57,6 +57,20 @@ func NewCollectorData() *CollectorData {
 func (data *CollectorData) WithResultStrings(pass, fail string) *CollectorData {
 	data.pass = pass
 	data.fail = fail
+
+	return data
+}
+
+// WithName sets the name of the collector
+func (data *CollectorData) WithName(name string) *CollectorData {
+	data.Name = name
+
+	return data
+}
+
+// WithTitle sets the title of the collector
+func (data *CollectorData) WithTitle(title string) *CollectorData {
+	data.Title = title
 
 	return data
 }
@@ -103,7 +117,7 @@ func (data *CollectorData) ErrorFirstLine() string {
 func (data *CollectorData) BreakLongLines() {
 	// initialize max line width to default, if unset
 	if data.MaxLineWidth == 0 {
-		data.MaxLineWidth = MAX_LINE_WIDTH
+		data.MaxLineWidth = MaxLineWidth
 	}
 
 	if len(data.Output) <= data.MaxLineWidth {
