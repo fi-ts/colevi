@@ -45,24 +45,29 @@ type CollectorData struct {
 	Number       int
 	Image        string
 	MaxLineWidth int
+	pass, fail   string
 }
 
-// ResultDE translates bool to german
-func (data *CollectorData) ResultDE() string {
-	if data.Success {
-		return "Ok"
-	}
-
-	return "Fehlgeschlagen"
+// NewCollectorData returns a new CollectorData object
+func NewCollectorData() *CollectorData {
+	return &CollectorData{pass: "pass", fail: "fail"}
 }
 
-// Result translates bool to english
+// WithResultStrings sets the strings to return as result caption
+func (data *CollectorData) WithResultStrings(pass, fail string) *CollectorData {
+	data.pass = pass
+	data.fail = fail
+
+	return data
+}
+
+// Result returns result string
 func (data *CollectorData) Result() string {
 	if data.Success {
-		return "Ok"
+		return data.pass
 	}
 
-	return "Failed"
+	return data.fail
 }
 
 // ColorizeResult colorizes result bool

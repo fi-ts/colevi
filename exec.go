@@ -48,7 +48,7 @@ type RunCollector struct {
 // NewRunCollector returns a new RunCollector
 func NewRunCollector() *RunCollector {
 	return &RunCollector{
-		data: &CollectorData{},
+		data: NewCollectorData(),
 		Pipe: &Bash{},
 	}
 }
@@ -93,6 +93,15 @@ func (c *RunCollector) WithPipe(p Pipe) *RunCollector {
 // WithData initializes the collector data
 func (c *RunCollector) WithData(d *CollectorData) *RunCollector {
 	c.data = d
+
+	return c
+}
+
+// WithResultStrings sets the strings to return as result caption
+func (c *RunCollector) WithResultStrings(pass, fail string) *RunCollector {
+	data := c.GetData()
+	data.pass = pass
+	data.fail = fail
 
 	return c
 }

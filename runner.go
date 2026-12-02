@@ -50,6 +50,7 @@ type Runner struct {
 	workers    int         // the number of workers to use in parallel
 	success    bool        // final result over all collectors
 	counter    *RunCounter // internal counter
+	pass, fail string      // for template output
 }
 
 // NewRunner returns a new Runner with a default environment and no collectors
@@ -86,6 +87,14 @@ func (r *Runner) WithCollectors(collectors []Collector) *Runner {
 // WithWorkers configures the size of the worker pool.
 func (r *Runner) WithWorkers(workers int) *Runner {
 	r.workers = workers
+
+	return r
+}
+
+// WithResultStrings sets the strings to return as result caption
+func (r *Runner) WithResultStrings(pass, fail string) *Runner {
+	r.pass = pass
+	r.fail = fail
 
 	return r
 }
@@ -145,29 +154,20 @@ func (r *Runner) Execute() {
 	}
 }
 
-// ResultDE translates bool to german
-func (r *Runner) ResultDE() string {
-	if r.success {
-		return "Ok"
-	}
-
-	return "Fehlgeschlagen"
-}
-
-// Result translates bool to english
+// Result returns a overall result string
 func (r *Runner) Result() string {
 	if r.success {
-		return "Ok"
+		return r.pass
 	}
 
-	return "Failed"
+	return r.fail
 }
 
 // ResultPercent returns the percentage of execution fulfilment
 func (r *Runner) ResultPercent() string {
 	return fmt.Sprintf(
-		"%0.2f%% (%d/%d ok)",
+		"%0.2f%% (%d/%d %s)",
 		(float32(r.counter.count-r.counter.fail)/float32(r.counter.count))*100,
 		r.counter.count-r.counter.fail,
-		r.counter.count)
+		r.counter.count, r.pass)
 }

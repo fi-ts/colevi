@@ -38,13 +38,22 @@ type ImageCollector struct {
 // NewImageCollector returns a new ImageCollector
 func NewImageCollector() *ImageCollector {
 	return &ImageCollector{
-		data: &CollectorData{},
+		data: NewCollectorData(),
 	}
 }
 
 // WithData initializes the collector data
 func (c *ImageCollector) WithData(d *CollectorData) *ImageCollector {
 	c.data = d
+
+	return c
+}
+
+// WithResultStrings sets the strings to return as result caption
+func (c *ImageCollector) WithResultStrings(pass, fail string) *ImageCollector {
+	data := c.GetData()
+	data.pass = pass
+	data.fail = fail
 
 	return c
 }
