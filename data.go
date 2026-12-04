@@ -34,16 +34,16 @@ const (
 
 // CollectorData stores the actual data colleced by a collector
 type CollectorData struct {
-	Output       string
-	ErrorString  string
-	Error        error
-	Success      bool
-	Title        string
-	Name         string
-	Number       int
-	Image        bool // set to true if output is an image path
-	MaxLineWidth int
-	pass, fail   string
+	Output               string
+	ErrorString          string
+	Error                error
+	Success, Disabled    bool
+	Title                string
+	Name                 string
+	Number               int
+	Image                bool // set to true if output is an image path
+	MaxLineWidth         int
+	pass, fail, disabled string
 }
 
 // NewCollectorData returns a new CollectorData object
@@ -52,9 +52,10 @@ func NewCollectorData() *CollectorData {
 }
 
 // WithResultStrings sets the strings to return as result caption
-func (data *CollectorData) WithResultStrings(pass, fail string) *CollectorData {
+func (data *CollectorData) WithResultStrings(pass, fail, disabled string) *CollectorData {
 	data.pass = pass
 	data.fail = fail
+	data.disabled = disabled
 
 	return data
 }
@@ -75,11 +76,14 @@ func (data *CollectorData) WithTitle(title string) *CollectorData {
 
 // Result returns result string
 func (data *CollectorData) Result() string {
-	if data.Success {
+	switch {
+	case data.Disabled:
+		return data.disabled
+	case data.Success:
 		return data.pass
+	default:
+		return data.fail
 	}
-
-	return data.fail
 }
 
 // Accessors

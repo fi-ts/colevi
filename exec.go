@@ -29,8 +29,15 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os/exec"
 	"sync"
 	"time"
+)
+
+const (
+	// ExitDisabled  is the exit  code a check  needs to exit  with in
+	// order to mark it as disabled/not-applicable
+	ExitDisabled = 42
 )
 
 // RunCollector  is a  collector which  executes scripts  or commands,
@@ -49,7 +56,7 @@ type RunCollector struct {
 // NewRunCollector returns a new RunCollector
 func NewRunCollector() *RunCollector {
 	return &RunCollector{
-		CollectorData: &CollectorData{pass: "pass", fail: "fail"},
+		CollectorData: &CollectorData{pass: "pass", fail: "fail", disabled: "disabled"},
 		Pipe:          &Bash{},
 	}
 }
@@ -91,15 +98,6 @@ func (c *RunCollector) WithData(d *CollectorData) *RunCollector {
 	return c
 }
 
-// WithResultStrings sets the strings to return as result caption
-func (c *RunCollector) WithResultStrings(pass, fail string) *RunCollector {
-	data := c.Data()
-	data.pass = pass
-	data.fail = fail
-
-	return c
-}
-
 // WithProgressItem adds a progress item
 func (c *RunCollector) WithProgressItem(item ProgressItem) {
 	c.progress = item
@@ -137,6 +135,7 @@ func (c *RunCollector) Execute(env []string) {
 	done := make(chan bool)
 	start := time.Now()
 	ticker := time.NewTicker(20 * time.Millisecond)
+	exit := 0
 
 	go func() {
 		out, err := c.Pipe.Output()
@@ -154,6 +153,14 @@ func (c *RunCollector) Execute(env []string) {
 			case nil:
 				c.Success = true
 			default:
+				if exiterr, ok := err.(*exec.ExitError); ok {
+					if exiterr.ExitCode() == ExitDisabled {
+						c.Disabled = true
+						c.Success = true
+					}
+
+					exit = exiterr.ExitCode()
+				}
 				c.ErrorString = c.Error.Error()
 			}
 		} else if c.IgnoreWarnings && c.Error == nil {
@@ -166,6 +173,8 @@ func (c *RunCollector) Execute(env []string) {
 			"errorstring", c.ErrorString,
 			"failed", c.Error,
 			"success", c.Success,
+			"disabled", c.Disabled,
+			"exit", exit,
 			"result", c.Result(),
 		)
 

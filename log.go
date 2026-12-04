@@ -41,21 +41,12 @@ type LogCollector struct {
 
 // NewLogCollector returns a new LogCollector
 func NewLogCollector() *LogCollector {
-	return &LogCollector{CollectorData: &CollectorData{pass: "pass", fail: "fail"}}
+	return &LogCollector{CollectorData: &CollectorData{pass: "pass", fail: "fail", disabled: "disabled"}}
 }
 
 // WithLog sets the log
 func (c *LogCollector) WithLog(log string) *LogCollector {
 	c.log = log
-
-	return c
-}
-
-// WithResultStrings sets the strings to return as result caption
-func (c *LogCollector) WithResultStrings(pass, fail string) *LogCollector {
-	data := c.Data()
-	data.pass = pass
-	data.fail = fail
 
 	return c
 }
