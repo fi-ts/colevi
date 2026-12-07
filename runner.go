@@ -128,8 +128,10 @@ func (r *Runner) Execute() {
 
 	var wg sync.WaitGroup
 
-	r.Progress.Init(&wg)
-	r.Progress.MaxWidth(namemax, titlemax)
+	if r.haveProgress {
+		r.Progress.Init(&wg)
+		r.Progress.MaxWidth(namemax, titlemax)
+	}
 
 	// sort collectors by name, slice index will be used as bar priority to force the order
 	sort.Slice(r.Collectors, func(i, j int) bool {
@@ -153,7 +155,10 @@ func (r *Runner) Execute() {
 	}
 
 	wg.Wait()
-	r.Progress.Wait()
+
+	if r.haveProgress {
+		r.Progress.Wait()
+	}
 
 	// generate overall result
 	for _, collector := range r.Collectors {
