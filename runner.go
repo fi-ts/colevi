@@ -64,6 +64,8 @@ func NewRunner() *Runner {
 			"HOME=" + os.Getenv("HOME"),
 		},
 		workers: 1,
+		pass:    "pass",
+		fail:    "fail",
 	}
 }
 
