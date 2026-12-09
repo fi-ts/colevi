@@ -127,6 +127,16 @@ func (data *CollectorData) ErrorFirstLine() string {
 	return ""
 }
 
+// SetSuccess allows to manually set data.Success
+func (data *CollectorData) SetSuccess(s bool) {
+	data.Success = s
+}
+
+// SetDisabled allows to manually set data.Disabled
+func (data *CollectorData) SetDisabled(d bool) {
+	data.Disabled = d
+}
+
 // BreakLongLines  checks each  line of  a possibly  multiline string,
 // splits  it up  into MAX_LINELENGTH  long parts,  indends the  parts
 // following  line  1 and  appends  a  backslash  to denote  that  the

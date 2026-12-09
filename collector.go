@@ -45,6 +45,12 @@ type Collector interface {
 	// BreakLongLines wraps long lines to MaxLineWidth
 	BreakLongLines()
 
+	// SetSuccess allows to manually set data.Success
+	SetSuccess(s bool)
+
+	// SetDisabled allows to manually set data.Disabled
+	SetDisabled(d bool)
+
 	// Accessors
 	GetNumber() int
 	GetName() string
