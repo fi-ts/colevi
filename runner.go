@@ -162,7 +162,14 @@ func (r *Runner) Execute() {
 		r.Progress.Wait()
 	}
 
-	// generate overall result stats
+	r.Genstats()
+}
+
+// Genstats calculates result stats
+func (r *Runner) Genstats() {
+	r.counter.disabled = 0
+	r.counter.fail = 0
+
 	for _, collector := range r.Collectors {
 		if !collector.Data().Success {
 			r.success = false
