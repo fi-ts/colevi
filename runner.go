@@ -33,7 +33,7 @@ import (
 )
 
 type RunCounter struct {
-	count, fail int
+	count, fail, disabled int
 }
 
 func (counter *RunCounter) incr() int {
@@ -162,11 +162,15 @@ func (r *Runner) Execute() {
 		r.Progress.Wait()
 	}
 
-	// generate overall result
+	// generate overall result stats
 	for _, collector := range r.Collectors {
 		if !collector.Data().Success {
 			r.success = false
 			r.counter.fail++
+		}
+
+		if collector.Data().Disabled {
+			r.counter.disabled++
 		}
 	}
 }
@@ -187,4 +191,19 @@ func (r *Runner) ResultPercent() string {
 		(float32(r.counter.count-r.counter.fail)/float32(r.counter.count))*100,
 		r.counter.count-r.counter.fail,
 		r.counter.count, r.pass)
+}
+
+// ResultPassed returns the number of passed tests
+func (r *Runner) ResultPassed() int {
+	return r.counter.count - r.counter.fail
+}
+
+// ResultFailed returns the number of failed tests
+func (r *Runner) ResultFailed() int {
+	return r.counter.fail
+}
+
+// ResultDisabled returns the number of disabled tests
+func (r *Runner) ResultDisabled() int {
+	return r.counter.disabled
 }
