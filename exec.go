@@ -153,7 +153,7 @@ func (c *RunCollector) Execute(env []string) {
 			case nil:
 				c.Success = true
 			default:
-				if exiterr, ok := err.(*exec.ExitError); ok {
+				if exiterr, ok := errors.AsType[*exec.ExitError](err); ok {
 					if exiterr.ExitCode() == ExitDisabled {
 						c.Disabled = true
 						c.Success = true
