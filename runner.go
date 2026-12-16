@@ -32,14 +32,15 @@ import (
 	"sync"
 )
 
-type RunCounter struct {
-	count, fail, disabled int
+// Stats stores the benchmark check results
+type Stats struct {
+	Total, Failed, Disabled, Passed int
 }
 
-func (counter *RunCounter) incr() int {
-	counter.count++
+func (counter *Stats) incr() int {
+	counter.Total++
 
-	return counter.count
+	return counter.Total
 }
 
 // Runner collects evidence from collectors
@@ -49,7 +50,7 @@ type Runner struct {
 	Progress     Progress    // Progress can be used to get feedback signals during execution, for example to print a progress bar
 	workers      int         // the number of workers to use in parallel
 	success      bool        // final result over all collectors
-	counter      *RunCounter // internal counter
+	counter      *Stats      // internal counter
 	pass, fail   string      // for template output
 	haveProgress bool
 }
@@ -58,7 +59,7 @@ type Runner struct {
 func NewRunner() *Runner {
 	return &Runner{
 		success: true,
-		counter: &RunCounter{},
+		counter: &Stats{},
 		Env: []string{
 			"PATH=" + os.Getenv("PATH"),
 			"HOME=" + os.Getenv("HOME"),
@@ -165,21 +166,30 @@ func (r *Runner) Execute() {
 	r.Genstats()
 }
 
-// Genstats calculates result stats
+// Genstats [re-]calculates result stats
 func (r *Runner) Genstats() {
-	r.counter.disabled = 0
-	r.counter.fail = 0
+	r.counter.Disabled = 0
+	r.counter.Failed = 0
+	r.counter.Passed = 0
 
 	for _, collector := range r.Collectors {
-		if !collector.Data().Success {
-			r.success = false
-			r.counter.fail++
-		}
+		switch {
+		case collector.Data().Disabled:
+			r.counter.Disabled++
 
-		if collector.Data().Disabled {
-			r.counter.disabled++
+		case !collector.Data().Success:
+			r.success = false
+			r.counter.Failed++
+
+		default:
+			r.counter.Passed++
 		}
 	}
+}
+
+// GetStats returns the stats object
+func (r *Runner) GetStats() *Stats {
+	return r.counter
 }
 
 // Result returns a overall result string
@@ -195,22 +205,22 @@ func (r *Runner) Result() string {
 func (r *Runner) ResultPercent() string {
 	return fmt.Sprintf(
 		"%0.2f%% (%d/%d %s)",
-		(float32(r.counter.count-r.counter.fail)/float32(r.counter.count))*100,
-		r.counter.count-r.counter.fail,
-		r.counter.count, r.pass)
+		(float32(r.counter.Total-r.counter.Failed)/float32(r.counter.Total))*100,
+		r.counter.Total-r.counter.Failed,
+		r.counter.Total, r.pass)
 }
 
 // ResultPassed returns the number of passed tests
 func (r *Runner) ResultPassed() int {
-	return r.counter.count - r.counter.fail
+	return r.counter.Total - r.counter.Failed
 }
 
 // ResultFailed returns the number of failed tests
 func (r *Runner) ResultFailed() int {
-	return r.counter.fail
+	return r.counter.Failed
 }
 
 // ResultDisabled returns the number of disabled tests
 func (r *Runner) ResultDisabled() int {
-	return r.counter.disabled
+	return r.counter.Disabled
 }
