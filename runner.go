@@ -28,6 +28,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"sort"
 	"sync"
 )
@@ -53,6 +54,7 @@ type Runner struct {
 	counter      *Stats      // internal counter
 	pass, fail   string      // for template output
 	haveProgress bool
+	ignores      []*regexp.Regexp // Slice of regexes to ignore certain checks. If a check matches, it will be set to disabled
 }
 
 // NewRunner returns a new Runner with a default environment and no collectors
@@ -68,6 +70,17 @@ func NewRunner() *Runner {
 		pass:    "pass",
 		fail:    "fail",
 	}
+}
+
+// WithIgnoreList  allows you  to setup  a list  of regexes  to ignore
+// certain benchmark checks.  The regexes will be  matched against the
+// names of the checks. So, be careful.
+func (r *Runner) WithIgnoreList(ignores []string) *Runner {
+	for _, i := range ignores {
+		r.ignores = append(r.ignores, regexp.MustCompile(i))
+	}
+
+	return r
 }
 
 // WithEnv configures the environment to be supplied to all collectors
@@ -174,7 +187,7 @@ func (r *Runner) Genstats() {
 
 	for _, collector := range r.Collectors {
 		switch {
-		case collector.Data().Disabled:
+		case r.checkIgnore(collector.GetName()), collector.Data().Disabled:
 			r.counter.Disabled++
 
 		case !collector.Data().Success:
@@ -223,4 +236,16 @@ func (r *Runner) ResultFailed() int {
 // ResultDisabled returns the number of disabled tests
 func (r *Runner) ResultDisabled() int {
 	return r.counter.Disabled
+}
+
+// checkIgnore  returns true  if name  matches one  of the  configured
+// ignore regexes, false if not or if there is no ignore list
+func (r *Runner) checkIgnore(name string) bool {
+	for _, ignore := range r.ignores {
+		if ignore.MatchString(name) {
+			return true
+		}
+	}
+
+	return false
 }
