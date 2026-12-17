@@ -28,7 +28,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 import (
 	"fmt"
 	"os"
-	"regexp"
 	"sort"
 	"sync"
 )
@@ -54,7 +53,7 @@ type Runner struct {
 	counter      *Stats      // internal counter
 	pass, fail   string      // for template output
 	haveProgress bool
-	ignores      []*regexp.Regexp // Slice of regexes to ignore certain checks. If a check matches, it will be set to disabled
+	ignoreP      func(string) bool // Function predicate to ignore certain checks. If a check matches, it will be set to disabled. string arg is the name of the check.
 }
 
 // NewRunner returns a new Runner with a default environment and no collectors
@@ -69,16 +68,18 @@ func NewRunner() *Runner {
 		workers: 1,
 		pass:    "pass",
 		fail:    "fail",
+
+		// our default ignore predicate, it always returns false, that
+		// is, no check will be ignored
+		ignoreP: func(n string) bool { return false },
 	}
 }
 
-// WithIgnoreList  allows you  to setup  a list  of regexes  to ignore
-// certain benchmark checks.  The regexes will be  matched against the
-// names of the checks. So, be careful.
-func (r *Runner) WithIgnoreList(ignores []string) *Runner {
-	for _, i := range ignores {
-		r.ignores = append(r.ignores, regexp.MustCompile(i))
-	}
+// WithIgnoreP allows you  to setup a func to  ignore certain benchmark
+// checks.  The func will be called with the names of each check after
+// collection is done.
+func (r *Runner) WithIgnoreP(f func(name string) bool) *Runner {
+	r.ignoreP = f
 
 	return r
 }
@@ -241,11 +242,5 @@ func (r *Runner) ResultDisabled() int {
 // checkIgnore  returns true  if name  matches one  of the  configured
 // ignore regexes, false if not or if there is no ignore list
 func (r *Runner) checkIgnore(name string) bool {
-	for _, ignore := range r.ignores {
-		if ignore.MatchString(name) {
-			return true
-		}
-	}
-
-	return false
+	return r.ignoreP(name)
 }
