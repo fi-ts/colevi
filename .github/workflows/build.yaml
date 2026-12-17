@@ -1,0 +1,29 @@
+name: Run build and test from pull request
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Ensure Go Version
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: 'go.mod'
+
+      - name: Lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          only-new-issues: true
+          args: --show-stats=false --timeout=5m
+
+      # - name: Unit Tests
+      #   run: make test
+
+    
